@@ -2,5 +2,7 @@
   "name": "Kedai Kopi",
   "description": "Website profil UMKM Kedai Kopi di Jeulingke, Banda Aceh dengan katalog menu kopi lengkap, keranjang belanja, dan pemesanan online melalui WhatsApp.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }
