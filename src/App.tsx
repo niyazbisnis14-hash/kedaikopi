@@ -9,9 +9,13 @@ import { LocationSection } from './components/LocationSection';
 import { MenuCatalog } from './components/MenuCatalog';
 import { Navbar } from './components/Navbar';
 import { useCart } from './hooks/useCart';
+import { useMenuCatalog } from './hooks/useMenuCatalog';
 import { MenuItem } from './types';
+import { formatRupiah } from './utils/format';
 
 export default function App() {
+  const { menuItems, updatePrice, resetPrices, hasCustomPrices } = useMenuCatalog();
+
   const {
     items,
     totalItems,
@@ -22,7 +26,7 @@ export default function App() {
     removeItem,
     clearCart,
     getItemQuantity,
-  } = useCart();
+  } = useCart(menuItems);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerStep, setDrawerStep] = useState<DrawerStep>('cart');
@@ -55,6 +59,22 @@ export default function App() {
     [addItem, showToast]
   );
 
+  const handleUpdatePrice = useCallback(
+    (menuId: number, newPrice: number) => {
+      const target = menuItems.find((item) => item.id === menuId);
+      updatePrice(menuId, newPrice);
+      if (target) {
+        showToast(`Harga ${target.nama_menu} diubah menjadi ${formatRupiah(newPrice)}`);
+      }
+    },
+    [menuItems, updatePrice, showToast]
+  );
+
+  const handleResetPrices = useCallback(() => {
+    resetPrices();
+    showToast('Seluruh harga dikembalikan ke harga awal');
+  }, [resetPrices, showToast]);
+
   const handleOpenCart = useCallback(() => {
     setDrawerStep('cart');
     setDrawerOpen(true);
@@ -83,6 +103,10 @@ export default function App() {
         <AboutSection />
 
         <MenuCatalog
+          menuItems={menuItems}
+          onUpdatePrice={handleUpdatePrice}
+          onResetPrices={handleResetPrices}
+          hasCustomPrices={hasCustomPrices}
           onAddItem={handleAddItem}
           onIncrementItem={incrementItem}
           onDecrementItem={decrementItem}
@@ -111,6 +135,7 @@ export default function App() {
 
       <ChatWidget
         hidden={drawerOpen}
+        menuItems={menuItems}
         onAddMenuItem={handleAddItem}
         getItemQuantity={getItemQuantity}
         onOpenCart={handleOpenCart}

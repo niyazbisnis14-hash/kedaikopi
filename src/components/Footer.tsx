@@ -1,4 +1,4 @@
-import { MapPin, MessageCircle } from 'lucide-react';
+import { Clock, MapPin, MessageCircle } from 'lucide-react';
 import {
   businessConfig,
   getWhatsAppDisplayLabel,
@@ -129,6 +129,19 @@ export function Footer({ onOpenCart }: FooterProps) {
                       {getWhatsAppDisplayLabel()}
                     </p>
                   )}
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <Clock
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#C7B8A8]"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-xs text-[#A59484]">Jam Operasional</p>
+                  <p className="mt-0.5 tabular-nums text-[#FCFAF7]">
+                    {businessConfig.jamOperasional}
+                  </p>
                 </div>
               </div>
             </div>

@@ -9,7 +9,6 @@ import {
   X,
 } from 'lucide-react';
 import { businessConfig } from '../config/business';
-import { menuData } from '../data/menu';
 import { MenuItem } from '../types';
 import { formatRupiah } from '../utils/format';
 
@@ -22,6 +21,7 @@ interface ChatMessage {
 
 interface ChatWidgetProps {
   hidden?: boolean;
+  menuItems: MenuItem[];
   onAddMenuItem: (menu: MenuItem) => void;
   getItemQuantity: (menuId: number) => number;
   onOpenCart: () => void;
@@ -54,11 +54,11 @@ function renderFormattedText(text: string) {
   });
 }
 
-function findMentionedMenus(text: string): MenuItem[] {
+function findMentionedMenus(text: string, catalog: MenuItem[]): MenuItem[] {
   const lower = text.toLowerCase();
   const matched: MenuItem[] = [];
 
-  for (const item of menuData) {
+  for (const item of catalog) {
     if (lower.includes(item.nama_menu.toLowerCase())) {
       matched.push(item);
     }
@@ -73,6 +73,7 @@ function createSessionId(): string {
 
 export function ChatWidget({
   hidden = false,
+  menuItems,
   onAddMenuItem,
   getItemQuantity,
   onOpenCart,
@@ -274,7 +275,7 @@ export function ChatWidget({
               const isUser = msg.role === 'user';
               const mentionedMenus =
                 !isUser && !msg.isError && msg.id !== 'welcome'
-                  ? findMentionedMenus(msg.text)
+                  ? findMentionedMenus(msg.text, menuItems)
                   : [];
 
               return (

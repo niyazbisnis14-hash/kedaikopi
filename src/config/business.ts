@@ -20,6 +20,7 @@ export const businessConfig = {
    * Dapat diatur melalui environment variable VITE_WHATSAPP_NUMBER di Vercel atau langsung diubah di sini.
    */
   whatsappNumber: envWhatsApp || DEFAULT_WHATSAPP_NUMBER,
+  jamOperasional: '09:00-22:00 WIB',
   googleMapsUrl:
     'https://www.google.com/maps/search/?api=1&query=Jeulingke,+Banda+Aceh,+Aceh,+Indonesia',
   googleMapsEmbedUrl:

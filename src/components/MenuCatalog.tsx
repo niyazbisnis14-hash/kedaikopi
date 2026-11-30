@@ -1,12 +1,25 @@
-import { useMemo, useState } from 'react';
-import { Minus, Plus, Search, ShoppingBag, X } from 'lucide-react';
+import { FormEvent, useMemo, useState } from 'react';
+import {
+  Check,
+  Minus,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
 import { businessConfig } from '../config/business';
-import { MENU_CATEGORIES, menuData } from '../data/menu';
+import { MENU_CATEGORIES } from '../data/menu';
 import { MenuCategory, MenuItem } from '../types';
 import { formatRupiah } from '../utils/format';
 import { CoffeeImage } from './CoffeeImage';
 
 interface MenuCatalogProps {
+  menuItems: MenuItem[];
+  onUpdatePrice: (menuId: number, newPrice: number) => void;
+  onResetPrices: () => void;
+  hasCustomPrices: boolean;
   onAddItem: (menu: MenuItem) => void;
   onIncrementItem: (menuId: number) => void;
   onDecrementItem: (menuId: number) => void;
@@ -16,6 +29,10 @@ interface MenuCatalogProps {
 }
 
 export function MenuCatalog({
+  menuItems,
+  onUpdatePrice,
+  onResetPrices,
+  hasCustomPrices,
   onAddItem,
   onIncrementItem,
   onDecrementItem,
@@ -25,18 +42,21 @@ export function MenuCatalog({
 }: MenuCatalogProps) {
   const [selectedCategory, setSelectedCategory] = useState<'Semua' | MenuCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [editingMenuId, setEditingMenuId] = useState<number | null>(null);
+  const [priceDraft, setPriceDraft] = useState('');
+  const [priceError, setPriceError] = useState<string | null>(null);
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { Semua: menuData.length };
-    for (const item of menuData) {
+    const counts: Record<string, number> = { Semua: menuItems.length };
+    for (const item of menuItems) {
       counts[item.kategori] = (counts[item.kategori] ?? 0) + 1;
     }
     return counts;
-  }, []);
+  }, [menuItems]);
 
   const filteredMenu = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
-    return menuData.filter((item) => {
+    return menuItems.filter((item) => {
       const matchesCategory =
         selectedCategory === 'Semua' || item.kategori === selectedCategory;
       const matchesQuery =
@@ -46,7 +66,35 @@ export function MenuCatalog({
         item.kode_menu.toLowerCase().includes(normalizedQuery);
       return matchesCategory && matchesQuery;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [menuItems, selectedCategory, searchQuery]);
+
+  const startEditingPrice = (item: MenuItem) => {
+    setEditingMenuId(item.id);
+    setPriceDraft(String(item.harga));
+    setPriceError(null);
+  };
+
+  const cancelEditingPrice = () => {
+    setEditingMenuId(null);
+    setPriceDraft('');
+    setPriceError(null);
+  };
+
+  const commitPriceEdit = (event: FormEvent, menuId: number) => {
+    event.preventDefault();
+    const digitsOnly = priceDraft.replace(/[^\d]/g, '');
+    const parsed = Number(digitsOnly);
+
+    if (!digitsOnly || !Number.isFinite(parsed) || parsed <= 0) {
+      setPriceError('Masukkan harga valid (> 0)');
+      return;
+    }
+
+    onUpdatePrice(menuId, parsed);
+    setEditingMenuId(null);
+    setPriceDraft('');
+    setPriceError(null);
+  };
 
   return (
     <section
@@ -167,6 +215,8 @@ export function MenuCatalog({
           <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
             {filteredMenu.map((item) => {
               const quantityInCart = getItemQuantity(item.id);
+              const isEditing = editingMenuId === item.id;
+
               return (
                 <article
                   key={item.id}
@@ -199,48 +249,113 @@ export function MenuCatalog({
                       {item.deskripsi}
                     </p>
 
-                    {/* Aligned Bottom Row: Price + Add to Cart / Quantity Control */}
+                    {/* Aligned Bottom Row: Editable Price + Add to Cart / Quantity Control */}
                     <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#1C1512]/10 pt-4">
-                      <div>
-                        <p className="text-base font-semibold tabular-nums text-[#1C1512]">
-                          {formatRupiah(item.harga)}
-                        </p>
-                      </div>
-
-                      {quantityInCart === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => onAddItem(item)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4A2E1F] px-3.5 py-2 text-xs font-semibold text-[#FCFAF7] transition-colors duration-150 hover:bg-[#352015] active:scale-[0.98] whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F] focus-visible:ring-offset-2"
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => commitPriceEdit(e, item.id)}
+                          className="flex w-full flex-col gap-1.5"
                         >
-                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Tambah ke Keranjang</span>
-                        </button>
+                          <div className="flex items-center gap-1.5">
+                            <div className="relative flex-1">
+                              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[#7A6A5F]">
+                                Rp
+                              </span>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                autoFocus
+                                value={priceDraft}
+                                onChange={(e) => {
+                                  setPriceDraft(e.target.value.replace(/[^\d.]/g, ''));
+                                  if (priceError) setPriceError(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Escape') {
+                                    cancelEditingPrice();
+                                  }
+                                }}
+                                aria-label={`Edit harga ${item.nama_menu}`}
+                                className="w-full rounded-lg border border-[#4A2E1F]/40 bg-[#FFFFFF] py-1.5 pl-8 pr-2.5 text-sm font-semibold tabular-nums text-[#1C1512] focus:border-[#4A2E1F] focus:outline-none focus:ring-2 focus:ring-[#4A2E1F]/20 min-h-[38px]"
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              aria-label={`Simpan harga ${item.nama_menu}`}
+                              title="Simpan harga"
+                              className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg bg-[#4A2E1F] text-[#FCFAF7] transition-colors hover:bg-[#352015] cursor-pointer"
+                            >
+                              <Check className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelEditingPrice}
+                              aria-label="Batalkan edit harga"
+                              title="Batal"
+                              className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-lg border border-[#1C1512]/15 bg-[#FCFAF7] text-[#5A4C43] transition-colors hover:bg-[#F3ECE2] cursor-pointer"
+                            >
+                              <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                          {priceError && (
+                            <p role="alert" className="text-xs font-medium text-[#9E2A2B]">
+                              {priceError}
+                            </p>
+                          )}
+                        </form>
                       ) : (
-                        <div className="flex items-center gap-1 rounded-lg border border-[#4A2E1F]/25 bg-[#F3ECE2] p-1">
-                          <button
-                            type="button"
-                            onClick={() => onDecrementItem(item.id)}
-                            aria-label={`Kurangi jumlah ${item.nama_menu}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FCFAF7] text-[#1C1512] transition-colors hover:bg-[#4A2E1F] hover:text-[#FCFAF7] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F]"
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span
-                            className="min-w-[2rem] text-center text-sm font-semibold tabular-nums text-[#1C1512]"
-                            aria-label={`Jumlah ${item.nama_menu} di keranjang: ${quantityInCart}`}
-                          >
-                            {quantityInCart}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onIncrementItem(item.id)}
-                            aria-label={`Tambah jumlah ${item.nama_menu}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#4A2E1F] text-[#FCFAF7] transition-colors hover:bg-[#352015] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F]"
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
+                        <>
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="text-base font-semibold tabular-nums text-[#1C1512] whitespace-nowrap">
+                              {formatRupiah(item.harga)}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => startEditingPrice(item)}
+                              aria-label={`Edit harga ${item.nama_menu}`}
+                              title="Edit harga produk"
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#7A6A5F] transition-colors hover:bg-[#F3ECE2] hover:text-[#4A2E1F] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+
+                          {quantityInCart === 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => onAddItem(item)}
+                              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4A2E1F] px-3.5 py-2 text-xs font-semibold text-[#FCFAF7] transition-colors duration-150 hover:bg-[#352015] active:scale-[0.98] whitespace-nowrap shrink-0 min-h-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F] focus-visible:ring-offset-2"
+                            >
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Tambah ke Keranjang</span>
+                            </button>
+                          ) : (
+                            <div className="flex items-center gap-1 rounded-lg border border-[#4A2E1F]/25 bg-[#F3ECE2] p-1">
+                              <button
+                                type="button"
+                                onClick={() => onDecrementItem(item.id)}
+                                aria-label={`Kurangi jumlah ${item.nama_menu}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#FCFAF7] text-[#1C1512] transition-colors hover:bg-[#4A2E1F] hover:text-[#FCFAF7] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F]"
+                              >
+                                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <span
+                                className="min-w-[2rem] text-center text-sm font-semibold tabular-nums text-[#1C1512]"
+                                aria-label={`Jumlah ${item.nama_menu} di keranjang: ${quantityInCart}`}
+                              >
+                                {quantityInCart}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onIncrementItem(item.id)}
+                                aria-label={`Tambah jumlah ${item.nama_menu}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#4A2E1F] text-[#FCFAF7] transition-colors hover:bg-[#352015] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A2E1F]"
+                              >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
@@ -250,10 +365,22 @@ export function MenuCatalog({
           </div>
         )}
 
-        {/* Footnote on PPN */}
-        <p className="mt-8 text-xs text-[#66584E]">
-          Catatan: {businessConfig.catatanHarga} Menampilkan {filteredMenu.length} dari {menuData.length} menu tersedia.
-        </p>
+        {/* Footnote on PPN & Optional Price Reset */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 text-xs text-[#66584E]">
+          <p>
+            Catatan: {businessConfig.catatanHarga} Menampilkan {filteredMenu.length} dari {menuItems.length} menu tersedia.
+          </p>
+          {hasCustomPrices && (
+            <button
+              type="button"
+              onClick={onResetPrices}
+              className="inline-flex items-center gap-1.5 font-medium text-[#4A2E1F] underline underline-offset-2 hover:text-[#1C1512] cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Kembalikan Harga Awal</span>
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

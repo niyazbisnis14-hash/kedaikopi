@@ -9,7 +9,7 @@ interface StoredCartEntry {
   quantity: number;
 }
 
-function loadCartFromStorage(): CartItem[] {
+function loadCartFromStorage(catalog: MenuItem[]): CartItem[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
@@ -17,7 +17,7 @@ function loadCartFromStorage(): CartItem[] {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
 
-    const menuMap = new Map(menuData.map((item) => [item.id, item]));
+    const menuMap = new Map(catalog.map((item) => [item.id, item]));
     const hydrated: CartItem[] = [];
 
     for (const entry of parsed) {
@@ -43,8 +43,19 @@ function loadCartFromStorage(): CartItem[] {
   }
 }
 
-export function useCart() {
-  const [items, setItems] = useState<CartItem[]>(() => loadCartFromStorage());
+export function useCart(catalog: MenuItem[] = menuData) {
+  const [items, setItems] = useState<CartItem[]>(() => loadCartFromStorage(catalog));
+
+  useEffect(() => {
+    const menuMap = new Map(catalog.map((item) => [item.id, item]));
+    setItems((prev) =>
+      prev.map((entry) => {
+        const updated = menuMap.get(entry.menu.id);
+        if (!updated || updated.harga === entry.menu.harga) return entry;
+        return { ...entry, menu: updated };
+      })
+    );
+  }, [catalog]);
 
   useEffect(() => {
     try {

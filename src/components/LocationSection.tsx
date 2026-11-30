@@ -1,4 +1,4 @@
-import { ExternalLink, MapPin } from 'lucide-react';
+import { Clock, ExternalLink, MapPin } from 'lucide-react';
 import { businessConfig } from '../config/business';
 
 export function LocationSection() {
@@ -29,6 +29,17 @@ export function LocationSection() {
                       aria-hidden="true"
                     />
                     <span>{businessConfig.lokasi}</span>
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium text-[#7A6A5F]">Jam Operasional</p>
+                  <p className="mt-1 flex items-center gap-2 text-base font-medium tabular-nums text-[#1C1512]">
+                    <Clock
+                      className="h-4 w-4 shrink-0 text-[#4A2E1F]"
+                      aria-hidden="true"
+                    />
+                    <span>{businessConfig.jamOperasional}</span>
                   </p>
                 </div>
 
