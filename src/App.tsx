@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, ShoppingBag } from 'lucide-react';
 import { AboutSection } from './components/AboutSection';
 import { CartCheckoutDrawer, DrawerStep } from './components/CartCheckoutDrawer';
+import { ChatWidget } from './components/ChatWidget';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
 import { LocationSection } from './components/LocationSection';
@@ -108,20 +109,28 @@ export default function App() {
         onClearCart={clearCart}
       />
 
+      <ChatWidget
+        hidden={drawerOpen}
+        onAddMenuItem={handleAddItem}
+        getItemQuantity={getItemQuantity}
+        onOpenCart={handleOpenCart}
+        totalCartItems={totalItems}
+      />
+
       {/* Non-intrusive Add-to-Cart Feedback Toast */}
       {toastMessage && !drawerOpen && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-30 flex items-center gap-3 rounded-lg bg-[#1C1512] px-4 py-3 text-sm text-[#FCFAF7] shadow-lg"
+          className="fixed bottom-5 left-5 z-30 flex max-w-[calc(100vw-9.5rem)] items-center gap-3 rounded-lg bg-[#1C1512] px-4 py-3 text-sm text-[#FCFAF7] shadow-lg"
         >
           <Check className="h-4 w-4 shrink-0 text-[#E7DDD0]" aria-hidden="true" />
-          <span>{toastMessage}</span>
+          <span className="truncate">{toastMessage}</span>
           {totalItems > 0 && (
             <button
               type="button"
               onClick={handleOpenCart}
-              className="ml-1 inline-flex items-center gap-1 border-l border-[#FCFAF7]/20 pl-3 text-xs font-semibold text-[#E7DDD0] hover:text-[#FCFAF7] cursor-pointer whitespace-nowrap"
+              className="ml-1 inline-flex items-center gap-1 border-l border-[#FCFAF7]/20 pl-3 text-xs font-semibold text-[#E7DDD0] hover:text-[#FCFAF7] cursor-pointer whitespace-nowrap shrink-0"
             >
               <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Lihat ({totalItems})</span>
